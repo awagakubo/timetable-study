@@ -39,7 +39,28 @@ const timeFormatter = new Intl.DateTimeFormat('ja-JP', {
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
+  timeZone: 'Asia/Tokyo',
 })
+
+const toLocalDateTimeInput = (value: string) => {
+  if (!value) return ''
+  const hasTimeZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(value)
+  if (!hasTimeZone) {
+    return value.slice(0, 16)
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value.slice(0, 16)
+  const tzOffset = date.getTimezoneOffset()
+  const local = new Date(date.getTime() - tzOffset * 60_000)
+  return local.toISOString().slice(0, 16)
+}
+
+const toISOStringWithTimezone = (value: FormDataEntryValue | null) => {
+  if (typeof value !== 'string' || value.trim() === '') return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toISOString()
+}
 
 function App() {
   const client = supabase
@@ -177,8 +198,8 @@ function App() {
     const payload = {
       title: String(formData.get('title') ?? ''),
       speaker: String(formData.get('speaker') ?? ''),
-      start_time: String(formData.get('start_time') ?? ''),
-      end_time: String(formData.get('end_time') ?? ''),
+      start_time: toISOStringWithTimezone(formData.get('start_time')),
+      end_time: toISOStringWithTimezone(formData.get('end_time')),
     }
 
     setSavingId(sessionId)
@@ -207,8 +228,8 @@ function App() {
     const payload = {
       title: String(formData.get('title') ?? ''),
       speaker: String(formData.get('speaker') ?? ''),
-      start_time: String(formData.get('start_time') ?? ''),
-      end_time: String(formData.get('end_time') ?? ''),
+      start_time: toISOStringWithTimezone(formData.get('start_time')),
+      end_time: toISOStringWithTimezone(formData.get('end_time')),
     }
 
     setCreating(true)
@@ -404,7 +425,7 @@ function App() {
                                 name="start_time"
                                 type="datetime-local"
                                 required
-                                defaultValue={session.start_time?.slice(0, 16)}
+      defaultValue={toLocalDateTimeInput(session.start_time)}
                                 className="rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
                               />
                             </label>
@@ -414,7 +435,7 @@ function App() {
                                 name="end_time"
                                 type="datetime-local"
                                 required
-                                defaultValue={session.end_time?.slice(0, 16)}
+      defaultValue={toLocalDateTimeInput(session.end_time)}
                                 className="rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
                               />
                             </label>
